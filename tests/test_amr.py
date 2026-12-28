@@ -173,6 +173,17 @@ def test_post_reads_each_state_on_its_mesh(tmp_path):
     assert written == [int(r["cells"]) for r in _rows(out)]
 
 
+def test_post_needs_the_mesh_of_each_state(tmp_path):
+    cfg = _cfg(tmp_path, "CH")
+    out = tmp_path / "run"
+    run(cfg, out_dir=out, max_steps=3)
+    missing = sorted((out / "sol").glob("*.vol"))[1]
+    missing.unlink()
+    with pytest.raises(FileNotFoundError, match=missing.name):
+        io.sol_to_vtu(out, get_model(cfg), subdivision=0, delete_sol=True)
+    assert len(list((out / "sol").glob("*.sol"))) == 3  # stopped before converting anything
+
+
 @pytest.mark.parametrize("setting", ["amr_levels=0", "amr_every=0", "amr_theta=0",
                                      "amr_buffer=-1", "amr_theta=.nan"])
 def test_bad_settings(tmp_path, setting):

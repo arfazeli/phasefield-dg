@@ -93,7 +93,7 @@ def write_pvd(path, entries):
 def sol_to_vtu(run_dir, model, mesh=None, subdivision=2, delete_sol=False):
     """Convert <run_dir>/sol/*.sol to <run_dir>/vtu/*.vtu and write transient.pvd.
 
-    A state with its own .vol file (adaptive meshes) is read on that mesh.
+    A state with its own .vol file is read on that mesh. Adaptive runs need one for every state.
     Serial: VTKOutput is not thread-safe, and a process pool isn't worth it here.
     """
     run_dir = Path(run_dir)
@@ -102,6 +102,10 @@ def sol_to_vtu(run_dir, model, mesh=None, subdivision=2, delete_sol=False):
     s = None
     entries = []
     states = _sorted_states(run_dir / "sol")
+    if model.cfg.discretisation.amr:
+        for sol in states:
+            if not sol.with_suffix(".vol").exists():
+                raise FileNotFoundError(f"{sol.name} needs its mesh {sol.with_suffix('.vol')}")
     log.info("converting %d .sol files in %s", len(states), run_dir / "sol")
     for sol in states:
         own_mesh = sol.with_suffix(".vol")
